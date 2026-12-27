@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的游戏合集</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a; color: #e2e8f0; min-height: 100vh; padding-bottom: 64px;
+  }
+  .login-view {
+    position: fixed; inset: 0; background: #0f172a; z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .login-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 16px;
+    padding: 28px; width: 100%; max-width: 380px; text-align: center;
+  }
+  .login-card h1 {
+    font-size: 1.6rem; margin-bottom: 8px;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .login-card p { color: #94a3b8; font-size: .9rem; margin-bottom: 18px; }
+  .login-card input {
+    width: 100%; background: #0f172a; border: 1px solid #334155;
+    border-radius: 10px; padding: 12px 14px; color: #e2e8f0;
+    font-size: 1rem; outline: none; margin-bottom: 12px;
+  }
+  .login-card input:focus { border-color: #38bdf8; }
+  .login-hint {
+    font-size: .78rem; color: #64748b; margin-top: 14px; line-height: 1.5;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(15,23,42,.95); backdrop-filter: blur(8px);
+    border-bottom: 1px solid #334155;
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { font-weight: 700; font-size: 1.05rem; }
+  .brand span {
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .user-area { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
+  .user-area .uname { color: #38bdf8; font-weight: 600; }
+
+  .nav-tabs {
+    display: flex; gap: 8px; max-width: 1100px;
+    margin: 18px auto 0; padding: 0 16px; flex-wrap: wrap;
+  }
+  .nav-tab {
+    background: #1e293b; border: 1px solid #334155; color: #94a3b8;
+    padding: 8px 16px; border-radius: 10px; cursor: pointer;
+    font-size: .9rem; transition: all .2s; position: relative;
+  }
+  .nav-tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; font-weight: 600; }
+  .badge {
+    background: #ef4444; color: #fff; font-size: .7rem;
+    border-radius: 10px; padding: 1px 6px; margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .section { max-width: 1100px; margin: 24px auto 0; padding: 0 16px; }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 1.25rem; color: #cbd5e1;
+    border-left: 4px solid #38bdf8; padding-left: 10px;
+  }
+
+  .games-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px; margin-top: 16px;
+  }
+  .game-card {
+    background: #1e293b; border-radius: 16px; overflow: hidden;
+    border: 1px solid #334155;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    display: flex; flex-direction: column;
+  }
+  .game-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(56,189,248,.15);
+    border-color: #38bdf8;
+  }
+  .game-thumb {
+    height: 150px; background: linear-gradient(135deg, #1e3a5f, #312e81);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; overflow: hidden;
+  }
+  .game-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .game-info { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+  .game-info h2 { font-size: 1.15rem; margin-bottom: 4px; word-break: break-word; }
+  .author-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 8px;
+  }
+  .author { color: #94a3b8; font-size: .82rem; }
+  .follow-btn {
+    background: #334155; border: none; color: #e2e8f0;
+    padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    font-size: .78rem; transition: all .2s;
+  }
+  .follow-btn:hover { background: #475569; }
+  .follow-btn.following { background: #1e3a5f; color: #38bdf8; }
+  .game-info p { color: #94a3b8; font-size: .88rem; flex: 1; word-break: break-word; }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .act-btn {
+    background: #334155; border: none; color: #cbd5e1;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    font-size: .8rem; display: inline-flex; align-items: center; gap: 4px;
+    transition: all .2s;
+  }
+  .act-btn:hover { background: #475569; }
+  .act-btn.active { background: #38bdf8; color: #0f172a; font-weight: 600; }
+
+  .play-btn {
+    margin-top: 12px; display: block; text-align: center;
+    padding: 10px; border-radius: 10px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    color: #0f172a; font-weight: 600; text-decoration: none;
+    transition: opacity .2s; cursor: pointer;
+  }
+  .play-btn:hover { opacity: .85; }
+
+  .empty-hint { color: #64748b; text-align: center; padding: 28px 0; font-size: .92rem; }
+
+  .btn-primary {
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    color: #0f172a; font-weight: 600; border: none;
+    border-radius: 10px; padding: 10px 18px; cursor: pointer;
+    font-size: .92rem; transition: opacity .2s;
+  }
+  .btn-primary:hover { opacity: .85; }
+  .btn-small {
+    background: #334155; border: none; color: #e2e8f0;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: .82rem;
+  }
+  .btn-small:hover { background: #475569; }
+  .btn-full { width: 100%; margin-top: 18px; padding: 12px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(2,6,23,.75);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 16px; width: 100%; max-width: 430px;
+    max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .modal-head h3 { font-size: 1.1rem; }
+  .close-btn {
+    background: transparent; border: none; color: #94a3b8;
+    font-size: 1.15rem; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+  }
+  .close-btn:hover { background: #334155; color: #e2e8f0; }
+
+  .modal-body label {
+    display: block; font-size: .82rem; color: #94a3b8; margin: 12px 0 6px;
+  }
+  .modal-body input[type="text"],
+  .modal-body input[type="url"],
+  .modal-body textarea {
+    width: 100%; background: #0f172a; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px 12px; color: #e2e8f0;
+    font-size: .92rem; font-family: inherit; outline: none;
+    transition: border-color .2s;
+  }
+  .modal-body input:focus, .modal-body textarea:focus { border-color: #38bdf8; }
+  .modal-body textarea { resize: vertical; }
+
+  .cover-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab {
+    flex: 1; background: #0f172a; border: 1px solid #334155;
+    color: #94a3b8; padding: 8px; border-radius: 8px;
+    cursor: pointer; font-size: .88rem; transition: all .2s;
+  }
+  .tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; font-weight: 600; }
+  .cover-panel { display: none; }
+  .cover-panel.active { display: block; }
+  .cover-panel .hint { font-size: .78rem; color: #64748b; margin-top: 6px; }
+
+  #drawCanvas {
+    width: 100%; height: 150px; border-radius: 10px;
+    border: 1px solid #334155; background: #1e293b;
+    cursor: crosshair; touch-action: none; display: block;
+  }
+  .draw-tools { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  input[type="color"] {
+    width: 36px; height: 28px; border: none;
+    border-radius: 6px; background: none; cursor: pointer; padding: 0;
+  }
+
+  .comment-item { font-size: .85rem; margin-bottom: 10px; color: #cbd5e1; }
+  .comment-item .c-user { color: #38bdf8; font-weight: 600; }
+  .comment-item .c-time { color: #64748b; font-size: .75rem; margin-left: 6px; }
+  .comment-input-row { display: flex; gap: 6px; margin-top: 12px; }
+  .comment-input-row input {
+    flex: 1; background: #0f172a; border: 1px solid #334155;
+    border-radius: 8px; padding: 9px 12px; color: #e2e8f0;
+    font-size: .9rem; outline: none;
+  }
+  .comment-input-row input:focus { border-color: #38bdf8; }
+  .comment-input-row button { padding: 9px 16px; }
+
+  .notif-item {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+    font-size: .9rem;
+  }
+  .notif-item a { color: #38bdf8; text-decoration: none; }
+  .notif-time { color: #64748b; font-size: .78rem; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login-view">
+  <div class="login-card">
+    <h1>🎮 游戏合集</h1>
+    <p>输入游戏名即可登录，新名字会自动注册</p>
+    <input id="loginInput" type="text" placeholder="输入游戏名" maxlength="20">
+    <button id="loginBtn" class="btn-primary btn-full" style="margin-top:0">登录</button>
+    <p class="login-hint">
+      提示：输入「游戏作者」可以作者身份登录，你创建的游戏会作为原生游戏展示。<br>
+      新用户登录后会自动关注作者。
+    </p>
+  </div>
+</div>
+
+<div id="appView" style="display:none">
+  <div class="topbar">
+    <div class="brand">🎮 <span>游戏合集</span></div>
+    <div class="user-area">
+      <span class="uname" id="userName"></span>
+      <button class="btn-small" id="logoutBtn">切换账号</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-view="hall">游戏大厅</button>
+    <button class="nav-tab" data-view="favorites">我的收藏</button>
+    <button class="nav-tab" data-view="notifications">消息通知<span id="notifBadge" class="badge" style="display:none"></span></button>
+  </div>
+
+  <div id="mainContent"></div>
+</div>
+
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>创建游戏</h3>
+      <button class="close-btn" data-close="createModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <label for="gameName">游戏名称</label>
+      <input id="gameName" type="text" placeholder="例如：跳跃小球" maxlength="30">
+
+      <label for="gameUrl">游戏网址</label>
+      <input id="gameUrl" type="url" placeholder="https://...">
+
+      <label for="gameDesc">简介</label>
+      <textarea id="gameDesc" rows="3" placeholder="简单介绍一下这个游戏" maxlength="120"></textarea>
+
+      <label>封面</label>
+      <div class="cover-tabs">
+        <button class="tab active" data-tab="emoji" type="button">😀 表情</button>
+        <button class="tab" data-tab="draw" type="button">✏️ 画画</button>
+      </div>
+
+      <div class="cover-panel active" id="emojiPanel">
+        <input id="emojiInput" type="text" placeholder="输入一个表情，例如 🚀" maxlength="8">
+        <p class="hint">不填的话会随机选一个表情当封面</p>
+      </div>
+
+      <div class="cover-panel" id="drawPanel">
+        <canvas id="drawCanvas" width="320" height="180"></canvas>
+        <div class="draw-tools">
+          <button class="btn-small" id="clearCanvas" type="button">清空</button>
+          <input type="color" id="brushColor" value="#38bdf8">
+        </div>
+        <p class="hint">在画板上拖动即可画画</p>
+      </div>
+
+      <button class="btn-primary btn-full" id="submitBtn" type="button">投稿</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="commentModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="commentTitle">评论</h3>
+      <button class="close-btn" data-close="commentModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="commentList"></div>
+      <div class="comment-input-row">
+        <input id="commentInput" type="text" placeholder="写下你的评论..." maxlength="200">
+        <button class="btn-primary" id="commentSubmit">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const AUTHOR = '游戏作者';
+  const KEYS = {
+    users: 'gh_users_v2',
+    current: 'gh_current_v2',
+    games: 'gh_games_v2',
+    likes: 'gh_likes_v2',
+    comments: 'gh_comments_v2',
+    favorites: 'gh_favs_v2',
+    notifications: 'gh_notifs_v2'
+  };
+  const RANDOM_EMOJIS = ['🎮','🕹️','🎲','🎯','🎰','🧩','♟️','🎴','🃏','🎳','🎱','🏓','🏸','⛳','🎣','🥊','🚀','🛸','👾','🤖','👻','🐉','🦊','🐼','🎪','🎡','🎢','🌟','🔥','💎'];
+
+  // 内置原生游戏：直接来自常量，不依赖 localStorage
+  const BUILTIN_GAMES = [
+    { id: 'builtin-marble', name: 'Marble', url: 'https://fanchuanj-tech.github.io/mable/', desc: '弹珠/迷宫类小游戏，点击进入体验。', coverType: 'emoji', cover: '🔮', author: AUTHOR, isNative: true },
+    { id: 'builtin-marble2', name: 'Marble 2.0', url: 'https://fanchuanj-tech.github.io/morbl/', desc: 'Marble 的扩展版本，玩法更丰富。', coverType: 'emoji', cover: '🌀', author: AUTHOR, isNative: true },
+    { id: 'builtin-ship', name: 'Ship', url: 'https://fanchuanj-tech.github.io/ship/', desc: '飞船主题小游戏，点击进入体验。', coverType: 'emoji', cover: '🚀', author: AUTHOR, isNative: true },
+    { id: 'builtin-tank', name: '坦克对决', url: 'https://fanchuanj-tech.github.io/tank/', desc: '双人同屏 / 在线对战的坦克射击游戏。', coverType: 'emoji', cover: '🛡️', author: AUTHOR, isNative: true },
+    { id: 'builtin-light', name: '光明城市', url: 'https://fanchuanj-tech.github.io/light/', desc: '光明城市主题小游戏，点击进入体验。', coverType: 'emoji', cover: '🌆', author: AUTHOR, isNative: true }
+  ];
+  const BUILTIN_IDS = new Set(BUILTIN_GAMES.map(function(g) { return g.id; }));
+
+  const loginView = document.getElementById('loginView');
+  const appView = document.getElementById('appView');
+  const loginInput = document.getElementById('loginInput');
+  const loginBtn = document.getElementById('loginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const userNameEl = document.getElementById('userName');
+  const navTabs = document.getElementById('navTabs');
+  const mainContent = document.getElementById('mainContent');
+  const notifBadge = document.getElementById('notifBadge');
+
+  const createModal = document.getElementById('createModal');
+  const commentModal = document.getElementById('commentModal');
+  const commentTitle = document.getElementById('commentTitle');
+  const commentList = document.getElementById('commentList');
+  const commentInput = document.getElementById('commentInput');
+  const commentSubmit = document.getElementById('commentSubmit');
+
+  const gameNameInput = document.getElementById('gameName');
+  const gameUrlInput = document.getElementById('gameUrl');
+  const gameDescInput = document.getElementById('gameDesc');
+  const emojiInput = document.getElementById('emojiInput');
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  const clearCanvasBtn = document.getElementById('clearCanvas');
+  const brushColor = document.getElementById('brushColor');
+  const submitBtn = document.getElementById('submitBtn');
+  const coverTabs = document.querySelectorAll('.tab');
+
+  let currentView = 'hall';
+  let currentTab = 'emoji';
+  let hasDrawn = false;
+  let isDrawing = false;
+  let currentCommentGameId = null;
+
+  function load(key, def) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return def;
+      const val = JSON.parse(raw);
+      return val == null ? def : val;
+    } catch (e) { return def; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) {
+      console.error('localStorage 保存失败：', e);
+      return false;
+    }
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+  function timeAgo(t) {
+    const d = Date.now() - t;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    return Math.floor(d / 86400000) + ' 天前';
+  }
+  function pickRandomEmoji() {
+    return RANDOM_EMOJIS[Math.floor(Math.random() * RANDOM_EMOJIS.length)];
+  }
+  function getCurrentUser() {
+    return load(KEYS.current, null);
+  }
+
+  // 按 id 找游戏：先查内置常量，再查 localStorage
+  function getGameById(id) {
+    for (let i = 0; i < BUILTIN_GAMES.length; i++) {
+      if (BUILTIN_GAMES[i].id === id) return BUILTIN_GAMES[i];
+    }
+    const games = load(KEYS.games, {});
+    return games[id] || null;
+  }
+
+  // 原生游戏 = 内置常量 + 作者身份创建的游戏
+  function getNativeGames() {
+    const games = load(KEYS.games, {});
+    const authorCreated = Object.values(games).filter(function(g) {
+      return g && !BUILTIN_IDS.has(g.id) && g.isNative;
+    }).sort(function(a, b) {
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+    return BUILTIN_GAMES.concat(authorCreated);
+  }
+
+  // 投稿池 = 非作者创建的游戏
+  function getSubmissionGames() {
+    const games = load(KEYS.games, {});
+    return Object.values(games).filter(function(g) {
+      return g && !BUILTIN_IDS.has(g.id) && !g.isNative;
+    }).sort(function(a, b) {
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+
+  // 初始化：只处理用户、清理旧 builtin 记录
+  function initData() {
+    let users = load(KEYS.users, {});
+    if (!users || typeof users !== 'object' || Array.isArray(users)) users = {};
+    if (!users[AUTHOR]) {
+      users[AUTHOR] = { username: AUTHOR, following: [], followers: [], createdAt: Date.now() };
+    }
+    save(KEYS.users, users);
+
+    let games = load(KEYS.games, {});
+    if (games && typeof games === 'object' && !Array.isArray(games)) {
+      let changed = false;
+      Object.keys(games).forEach(function(id) {
+        if (id.indexOf('builtin-') === 0) {
+          delete games[id];
+          changed = true;
+        }
+      });
+      if (changed) save(KEYS.games, games);
+    } else {
+      save(KEYS.games, {});
+    }
+  }
+
+  function doLogin() {
+    const name = loginInput.value.trim();
+    if (!name) { alert('请输入游戏名'); return; }
+    if (name.length > 20) { alert('游戏名不能超过 20 个字符'); return; }
+
+    let users = load(KEYS.users, {});
+    if (!users || typeof users !== 'object' || Array.isArray(users)) users = {};
+
+    if (!users[name]) {
+      users[name] = { username: name, following: [], followers: [], createdAt: Date.now() };
+    }
+    if (name !== AUTHOR && users[AUTHOR] && users[name].following.indexOf(AUTHOR) === -1) {
+      users[name].following.push(AUTHOR);
+      if (users[AUTHOR].followers.indexOf(name) === -1) {
+        users[AUTHOR].followers.push(name);
+      }
+    }
+
+    save(KEYS.users, users);
+    if (!save(KEYS.current, name)) {
+      alert('登录失败：浏览器本地存储不可用或已满，请清理浏览器数据后重试。');
+      return;
+    }
+    showApp();
+  }
+
+  function doLogout() {
+    localStorage.removeItem(KEYS.current);
+    appView.style.display = 'none';
+    loginView.style.display = 'flex';
+    loginInput.value = '';
+  }
+
+  function showApp() {
+    loginView.style.display = 'none';
+    appView.style.display = 'block';
+    currentView = 'hall';
+    document.querySelectorAll('.nav-tab').forEach(function(t) {
+      t.classList.toggle('active', t.dataset.view === 'hall');
+    });
+    initData();
+    renderAll();
+  }
+
+  function toggleLike(gameId) {
+    const me = getCurrentUser();
+    if (!me) { alert('请先登录'); return; }
+    const likes = load(KEYS.likes, {});
+    if (!likes[gameId]) likes[gameId] = [];
+    const idx = likes[gameId].indexOf(me);
+    if (idx >= 0) likes[gameId].splice(idx, 1);
+    else likes[gameId].push(me);
+    save(KEYS.likes, likes);
+    renderView();
+  }
+
+  function toggleFavorite(gameId) {
+    const me = getCurrentUser();
+    if (!me) { alert('请先登录'); return; }
+    const favs = load(KEYS.favorites, {});
+    if (!favs[me]) favs[me] = [];
+    const idx = favs[me].indexOf(gameId);
+    if (idx >= 0) favs[me].splice(idx, 1);
+    else favs[me].push(gameId);
+    save(KEYS.favorites, favs);
+    renderView();
+  }
+
+  function toggleFollow(target) {
+    const me = getCurrentUser();
+    if (!me || me === target) return;
+    const users = load(KEYS.users, {});
+    if (!users[me] || !users[target]) return;
+    const idx = users[me].following.indexOf(target);
+    if (idx >= 0) {
+      users[me].following.splice(idx, 1);
+      const i2 = users[target].followers.indexOf(me);
+      if (i2 >= 0) users[target].followers.splice(i2, 1);
+    } else {
+      users[me].following.push(target);
+      if (users[target].followers.indexOf(me) === -1) {
+        users[target].followers.push(me);
+      }
+    }
+    save(KEYS.users, users);
+    renderView();
+  }
+
+  function notifyFollowers(author, game) {
+    const users = load(KEYS.users, {});
+    const followers = (users[author] && users[author].followers) || [];
+    if (followers.length === 0) return;
+    const notifs = load(KEYS.notifications, {});
+    followers.forEach(function(f) {
+      if (!notifs[f]) notifs[f] = [];
+      notifs[f].unshift({
+        id: 'n-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        from: author,
+        gameId: game.id,
+        gameName: game.name,
+        time: Date.now(),
+        read: false
+      });
+    });
+    save(KEYS.notifications, notifs);
+  }
+
+  function cardHTML(g, likes, myFavs, comments) {
+    const me = getCurrentUser();
+    const users = load(KEYS.users, {});
+    const likeArr = likes[g.id] || [];
+    const liked = likeArr.indexOf(me) !== -1;
+    const faved = myFavs.indexOf(g.id) !== -1;
+    const commentCount = (comments[g.id] || []).length;
+    const isMe = g.author === me;
+    const following = me && users[me] && users[me].following.indexOf(g.author) !== -1;
+
+    let thumb;
+    if (g.coverType === 'image' && g.coverImage) {
+      thumb = '<img src="' + g.coverImage + '" alt="">';
+    } else {
+      thumb = '<span>' + escapeHtml(g.cover || '🎮') + '</span>';
+    }
+
+    let followBtn = '';
+    if (!isMe && g.author !== me) {
+      followBtn = following
+        ? '<button class="follow-btn following" data-action="follow" data-author="' + escapeAttr(g.author) + '">已关注</button>'
+        : '<button class="follow-btn" data-action="follow" data-author="' + escapeAttr(g.author) + '">＋ 关注</button>';
+    }
+
+    return (
+      '<div class="game-card" data-game-id="' + g.id + '">' +
+        '<div class="game-thumb">' + thumb + '</div>' +
+        '<div class="game-info">' +
+          '<h2>' + escapeHtml(g.name) + '</h2>' +
+          '<div class="author-row">' +
+            '<span class="author">作者：' + escapeHtml(g.author) + '</span>' +
+            followBtn +
+          '</div>' +
+          '<p>' + escapeHtml(g.desc || '暂无简介') + '</p>' +
+          '<div class="actions">' +
+            '<button class="act-btn ' + (liked ? 'active' : '') + '" data-action="like" data-id="' + g.id + '">❤ ' + likeArr.length + '</button>' +
+            '<button class="act-btn ' + (faved ? 'active' : '') + '" data-action="fav" data-id="' + g.id + '">' + (faved ? '★ 已收藏' : '☆ 收藏') + '</button>' +
+            '<button class="act-btn" data-action="comment" data-id="' + g.id + '">💬 ' + commentCount + '</button>' +
+          '</div>' +
+          '<a class="play-btn" href="' + escapeAttr(g.url) + '" target="_blank" rel="noopener" data-action="play" data-url="' + escapeAttr(g.url) + '">开始游戏 →</a>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderHall() {
+    const likes = load(KEYS.likes, {});
+    const favs = load(KEYS.favorites, {});
+    const comments = load(KEYS.comments, {});
+    const me = getCurrentUser();
+    const myFavs = favs[me] || [];
+
+    const native = getNativeGames();
+    const subs = getSubmissionGames();
+
+    let html = '<section class="section"><h2 class="section-title">原生游戏</h2><div class="games-grid">';
+    html += native.map(function(g) { return cardHTML(g, likes, myFavs, comments); }).join('');
+    html += '</div></section>';
+
+    html += '<section class="section"><div class="section-head">' +
+      '<h2 class="section-title">投稿池</h2>' +
+      '<button class="btn-primary" data-action="open-create">＋ 创建游戏</button>' +
+      '</div><div class="games-grid">';
+    html += subs.map(function(g) { return cardHTML(g, likes, myFavs, comments); }).join('');
+    html += '</div>';
+    if (subs.length === 0) {
+      html += '<p class="empty-hint">还没有人投稿，点击「创建游戏」试试吧～</p>';
+    }
+    html += '</section>';
+
+    mainContent.innerHTML = html;
+  }
+
+  function renderFavorites() {
+    const me = getCurrentUser();
+    const favs = load(KEYS.favorites, {});
+    const likes = load(KEYS.likes, {});
+    const comments = load(KEYS.comments, {});
+    const myFavs = favs[me] || [];
+    const list = myFavs.map(function(id) { return getGameById(id); }).filter(Boolean);
+
+    let html = '<section class="section"><h2 class="section-title">我的收藏</h2>';
+    if (list.length === 0) {
+      html += '<p class="empty-hint">还没有收藏任何游戏，去大厅逛逛吧～</p>';
+    } else {
+      html += '<div class="games-grid">' +
+        list.map(function(g) { return cardHTML(g, likes, myFavs, comments); }).join('') +
+        '</div>';
+    }
+    html += '</section>';
+    mainContent.innerHTML = html;
+  }
+
+  function renderNotifications() {
+    const me = getCurrentUser();
+    const notifs = load(KEYS.notifications, {});
+    let list = (notifs[me] || []).slice().sort(function(a, b) { return b.time - a.time; });
+
+    if (list.some(function(n) { return !n.read; })) {
+      list.forEach(function(n) { n.read = true; });
+      notifs[me] = list;
+      save(KEYS.notifications, notifs);
+      updateNotifBadge();
+    }
+
+    let html = '<section class="section"><h2 class="section-title">消息通知</h2>';
+    if (list.length === 0) {
+      html += '<p class="empty-hint">还没有消息，去关注一些人吧～</p>';
+    } else {
+      html += list.map(function(n) {
+        return '<div class="notif-item">' +
+          '<div><strong>' + escapeHtml(n.from) + '</strong> 发布了新游戏 ' +
+          '<a href="#" data-action="goto-game" data-id="' + n.gameId + '">《' + escapeHtml(n.gameName) + '》</a></div>' +
+          '<div class="notif-time">' + timeAgo(n.time) + '</div>' +
+          '</div>';
+      }).join('');
+    }
+    html += '</section>';
+    mainContent.innerHTML = html;
+  }
+
+  function renderView() {
+    if (currentView === 'hall') renderHall();
+    else if (currentView === 'favorites') renderFavorites();
+    else if (currentView === 'notifications') renderNotifications();
+  }
+
+  function updateNotifBadge() {
+    const me = getCurrentUser();
+    if (!me) return;
+    const notifs = load(KEYS.notifications, {});
+    const unread = (notifs[me] || []).filter(function(n) { return !n.read; }).length;
+    if (unread > 0) {
+      notifBadge.textContent = unread;
+      notifBadge.style.display = 'inline-block';
+    } else {
+      notifBadge.style.display = 'none';
+    }
+  }
+
+  function renderTopbar() {
+    const me = getCurrentUser();
+    userNameEl.textContent = me ? '👤 ' + me : '';
+    updateNotifBadge();
+  }
+
+  function renderAll() {
+    renderTopbar();
+    renderView();
+  }
+
+  function initCanvas() {
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    hasDrawn = false;
+  }
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+  canvas.addEventListener('pointerdown', function(e) {
+    isDrawing = true; hasDrawn = true;
+    const pos = getCanvasPos(e);
+    ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+    ctx.strokeStyle = brushColor.value; ctx.lineWidth = 3;
+    canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', function(e) {
+    if (!isDrawing) return;
+    const pos = getCanvasPos(e);
+    ctx.lineTo(pos.x, pos.y); ctx.stroke();
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointerup', function() { isDrawing = false; });
+  canvas.addEventListener('pointercancel', function() { isDrawing = false; });
+  clearCanvasBtn.addEventListener('click', initCanvas);
+
+  coverTabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      coverTabs.forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      document.getElementById('emojiPanel').classList.toggle('active', currentTab === 'emoji');
+      document.getElementById('drawPanel').classList.toggle('active', currentTab === 'draw');
+    });
+  });
+
+  function openCreateModal() {
+    createModal.classList.add('open');
+    gameNameInput.value = '';
+    gameUrlInput.value = '';
+    gameDescInput.value = '';
+    emojiInput.value = '';
+    coverTabs.forEach(function(t) { t.classList.remove('active'); });
+    coverTabs[0].classList.add('active');
+    currentTab = 'emoji';
+    document.getElementById('emojiPanel').classList.add('active');
+    document.getElementById('drawPanel').classList.remove('active');
+    initCanvas();
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  document.querySelectorAll('[data-close]').forEach(function(btn) {
+    btn.addEventListener('click', function() { closeModal(btn.dataset.close); });
+  });
+  createModal.addEventListener('click', function(e) { if (e.target === createModal) closeModal('createModal'); });
+  commentModal.addEventListener('click', function(e) { if (e.target === commentModal) closeModal('commentModal'); });
+
+  submitBtn.addEventListener('click', function() {
+    const me = getCurrentUser();
+    if (!me) { alert('请先登录'); return; }
+    const name = gameNameInput.value.trim();
+    const url = gameUrlInput.value.trim();
+    const desc = gameDescInput.value.trim();
+    if (!name) { alert('请填写游戏名称'); return; }
+    if (!url) { alert('请填写游戏网址'); return; }
+    let valid = false;
+    try { const u = new URL(url); valid = (u.protocol === 'http:' || u.protocol === 'https:'); } catch (e) {}
+    if (!valid) { alert('网址格式不正确，请填写以 http:// 或 https:// 开头的完整网址'); return; }
+
+    const game = {
+      id: 'g-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      name: name, url: url, desc: desc || '暂无简介',
+      coverType: 'emoji', cover: '', coverImage: '',
+      author: me,
+      isNative: me === AUTHOR,
+      createdAt: Date.now()
+    };
+
+    if (currentTab === 'emoji') {
+      game.cover = emojiInput.value.trim() || pickRandomEmoji();
+      game.coverType = 'emoji';
+    } else {
+      if (hasDrawn) {
+        try {
+          game.coverImage = canvas.toDataURL('image/jpeg', 0.75);
+          game.coverType = 'image';
+        } catch (e) { game.cover = pickRandomEmoji(); }
+      } else {
+        game.cover = pickRandomEmoji();
+      }
+    }
+
+    const games = load(KEYS.games, {});
+    games[game.id] = game;
+    if (!save(KEYS.games, games)) {
+      alert('投稿保存失败：本地存储空间不足，请删掉一些带手绘封面的投稿后重试。');
+      return;
+    }
+
+    notifyFollowers(me, game);
+
+    closeModal('createModal');
+    currentView = 'hall';
+    document.querySelectorAll('.nav-tab').forEach(function(t) {
+      t.classList.toggle('active', t.dataset.view === 'hall');
+    });
+    renderAll();
+  });
+
+  function renderCommentList() {
+    const comments = load(KEYS.comments, {});
+    const list = (comments[currentCommentGameId] || []).slice().reverse();
+    if (list.length === 0) {
+      commentList.innerHTML = '<p class="empty-hint" style="padding:12px 0">还没有评论，来抢沙发～</p>';
+      return;
+    }
+    commentList.innerHTML = list.map(function(c) {
+      return '<div class="comment-item">' +
+        '<span class="c-user">' + escapeHtml(c.username) + '</span>' +
+        '<span class="c-time">' + timeAgo(c.time) + '</span>' +
+        '<div>' + escapeHtml(c.text) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function openCommentModal(gameId) {
+    currentCommentGameId = gameId;
+    const g = getGameById(gameId);
+    commentTitle.textContent = '评论 · ' + (g ? g.name : '');
+    commentInput.value = '';
+    renderCommentList();
+    commentModal.classList.add('open');
+  }
+
+  commentSubmit.addEventListener('click', function() {
+    const me = getCurrentUser();
+    if (!me) { alert('请先登录'); return; }
+    const text = commentInput.value.trim();
+    if (!text) return;
+    const comments = load(KEYS.comments, {});
+    if (!comments[currentCommentGameId]) comments[currentCommentGameId] = [];
+    comments[currentCommentGameId].push({
+      id: 'c-' + Date.now(),
+      username: me,
+      text: text,
+      time: Date.now()
+    });
+    save(KEYS.comments, comments);
+    commentInput.value = '';
+    renderCommentList();
+    renderView();
+  });
+
+  mainContent.addEventListener('click', function(e) {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+
+    if (action === 'like') { e.preventDefault(); toggleLike(el.dataset.id); }
+    else if (action === 'fav') { e.preventDefault(); toggleFavorite(el.dataset.id); }
+    else if (action === 'comment') { e.preventDefault(); openCommentModal(el.dataset.id); }
+    else if (action === 'follow') { e.preventDefault(); toggleFollow(el.dataset.author); }
+    else if (action === 'open-create') { e.preventDefault(); openCreateModal(); }
+    else if (action === 'play') {
+      e.preventDefault();
+      const url = el.dataset.url;
+      const win = window.open(url, '_blank');
+      if (!win) window.location.href = url;
+    }
+    else if (action === 'goto-game') {
+      e.preventDefault();
+      currentView = 'hall';
+      document.querySelectorAll('.nav-tab').forEach(function(t) {
+        t.classList.toggle('active', t.dataset.view === 'hall');
+      });
+      renderView();
+    }
+  });
+
+  navTabs.addEventListener('click', function(e) {
+    const tab = e.target.closest('.nav-tab');
+    if (!tab) return;
+    currentView = tab.dataset.view;
+    document.querySelectorAll('.nav-tab').forEach(function(t) {
+      t.classList.toggle('active', t === tab);
+    });
+    renderView();
+  });
+
+  loginBtn.addEventListener('click', doLogin);
+  loginInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+  });
+  logoutBtn.addEventListener('click', doLogout);
+
+  window.addEventListener('storage', function() {
+    if (getCurrentUser()) updateNotifBadge();
+  });
+
+  initData();
+  if (getCurrentUser()) {
+    showApp();
+  } else {
+    loginView.style.display = 'flex';
+    appView.style.display = 'none';
+  }
+})();
+</script>
+</body>
+</html>
